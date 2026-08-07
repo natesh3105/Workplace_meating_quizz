@@ -1,0 +1,30 @@
+[build]
+  publish = "."
+  functions = "netlify/functions"
+  command = "echo 'No build step needed — static site'"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Never let the browser (or a CDN) cache index.html — otherwise a student
+# could get a stale copy that shows an old deadline or old questions.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+# CSS/JS can be cached briefly — they're versioned by deploy, not edited live.
+[[headers]]
+  for = "/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=300"
+
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=300"

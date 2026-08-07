@@ -1,0 +1,15 @@
+{
+  "name": "due30072-workplace-meetings-quiz",
+  "version": "1.0.0",
+  "description": "Workplace Meetings: Formative Quiz — DUE30072 Technical English 2 (Unit 2.0: Meeting)",
+  "private": true,
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  },
+  "devDependencies": {
+    "netlify-cli": "^17.0.0"
+  }
+}

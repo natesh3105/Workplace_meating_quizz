@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>Workplace Meetings: Formative Quiz — DUE30072</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!--
+  Hidden static form so Netlify's build bot detects and registers the
+  "quiz-attendance" form at deploy time. This is never shown or submitted
+  by a real browser action — netlify/functions/submit-quiz.js forwards
+  each verified record here by POSTing to "/" directly, so it appears in
+  Site configuration > Forms in the Netlify dashboard with CSV export.
+  Field names must match the keys the function sends.
+-->
+<form name="quiz-attendance" data-netlify="true" hidden netlify-honeypot="bot-field">
+  <input type="text" name="fullName" />
+  <input type="text" name="registrationNumber" />
+  <input type="text" name="class" />
+  <input type="text" name="score" />
+  <input type="text" name="percentage" />
+  <input type="text" name="quizStartTime" />
+  <input type="text" name="submissionTime" />
+  <input type="text" name="submissionTimeDisplay" />
+  <input type="text" name="timeUsed" />
+  <input type="text" name="submissionMethod" />
+  <input type="text" name="attemptNumber" />
+  <input type="text" name="attendanceStatus" />
+  <input type="text" name="attendanceRecord" />
+  <input type="text" name="quizTitle" />
+  <input type="text" name="session" />
+  <input type="text" name="unit" />
+  <input type="text" name="bot-field" />
+</form>
+
+<div class="app-shell">
+
+  <!-- Live region for screen-reader announcements (validation, timer warnings, submission status) -->
+  <div id="live-region" aria-live="polite" class="hidden"></div>
+
+  <!-- ============================================================ -->
+  <!-- SCREEN: Welcome 1 — Student Information                        -->
+  <!-- ============================================================ -->
+  <section id="screen-welcome1">
+    <div class="course-info">
+      <p><strong>DUE30072 Technical English 2</strong></p>
+      <p>Session I: 2026/2027</p>
+      <p>Unit 2.0: Meeting</p>
+      <p>Lecturer: Madam Elnie Binti Henry Yapolai</p>
+    </div>
+    <h1 class="page-title">Workplace Meetings: Formative Quiz</h1>
+
+    <form id="form-welcome1" novalidate>
+      <div id="welcome1-error" class="form-error hidden" role="alert"></div>
+
+      <div class="field">
+        <label for="input-fullname">Full Name</label>
+        <input id="input-fullname" name="fullName" type="text" autocomplete="name" />
+      </div>
+
+      <div class="field">
+        <label for="input-regnumber">Registration Number</label>
+        <input id="input-regnumber" name="registrationNumber" type="text" autocomplete="off" />
+      </div>
+
+      <div class="field">
+        <label for="select-class">Class</label>
+        <select id="select-class" name="class">
+          <option value="">Select your class</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Continue</button>
+    </form>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SCREEN: Welcome 2 — Instructions                               -->
+  <!-- ============================================================ -->
+  <section id="screen-welcome2" class="hidden">
+    <h1 class="page-title">Instructions</h1>
+    <ul class="instruction-text">
+      <li>15 multiple-choice questions</li>
+      <li>Choose one correct answer for each question</li>
+      <li>You may change your answer before submitting</li>
+      <li>Click Next to continue</li>
+      <li>Click Submit Quiz after Question 15</li>
+    </ul>
+
+    <h2 class="section-title">Quiz Information</h2>
+    <div class="card meta-text">
+      <p>Duration: 5 minutes</p>
+      <p>Score: 15 marks</p>
+      <p>Deadline: Saturday, 8 August 2026, 17:00</p>
+      <p>Time Zone: Malaysia Time, UTC+8</p>
+    </div>
+
+    <div class="reminder-box">
+      <p class="reminder-title">Submission Deadline</p>
+      <p>Saturday, 8 August 2026, 17:00</p>
+      <p>Malaysia Time, UTC+8</p>
+      <p>Complete and submit the quiz before the deadline.</p>
+    </div>
+
+    <div id="welcome2-status" class="status-message hidden" role="status" aria-live="polite"></div>
+
+    <button id="btn-start-quiz" type="button" class="btn btn-primary">Start Quiz</button>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SCREEN: Question                                               -->
+  <!-- ============================================================ -->
+  <section id="screen-question" class="hidden">
+    <div class="quiz-header">
+      <div class="quiz-header-row">
+        <span id="question-counter" class="question-counter">Question 1 of 15</span>
+        <span id="timer-display" class="timer" role="timer" aria-live="off">05:00</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill" style="width: 6.67%;"></div>
+      </div>
+      <div id="progress-percentage" class="progress-percentage">7% complete</div>
+    </div>
+
+    <div id="timer-live" class="hidden" role="status" aria-live="assertive"></div>
+
+    <p id="question-text" class="quiz-question-text"></p>
+
+    <div id="answers-list" class="answers-list" role="radiogroup" aria-labelledby="question-text"></div>
+
+    <div class="question-nav">
+      <button id="btn-previous" type="button" class="btn btn-secondary">Previous</button>
+      <button id="btn-next" type="button" class="btn btn-primary" disabled>Next</button>
+    </div>
+  </section>
+
+  <!-- Submit confirmation modal -->
+  <div id="modal-submit" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-submit-title">
+    <div class="modal-box">
+      <p id="modal-submit-title">You have answered all 15 questions. Are you ready to submit?</p>
+      <div class="btn-row">
+        <button id="btn-modal-cancel" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="btn-modal-submit" type="button" class="btn btn-primary">Submit Quiz</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unanswered-questions modal -->
+  <div id="modal-unanswered" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-unanswered-title">
+    <div class="modal-box">
+      <p id="modal-unanswered-title">Please answer all questions before submitting.</p>
+      <p id="modal-unanswered-list" class="meta-text"></p>
+      <button id="btn-unanswered-close" type="button" class="btn btn-primary">Return to Quiz</button>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SCREEN: Submission Processing                                  -->
+  <!-- ============================================================ -->
+  <section id="screen-submitting" class="hidden">
+    <div class="submitting-box" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="submitting-message">Recording your submission&hellip;</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SCREEN: Submission Failed                                      -->
+  <!-- ============================================================ -->
+  <section id="screen-submit-failed" class="hidden">
+    <div class="form-error" role="alert">
+      Your quiz could not be recorded. Please check your internet connection and try again.
+    </div>
+    <button id="btn-retry-submission" type="button" class="btn btn-primary">Retry Submission</button>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SCREEN: Results                                                -->
+  <!-- ============================================================ -->
+  <section id="screen-results" class="hidden">
+    <h1 class="page-title">Quiz Completed!</h1>
+    <div class="form-error" style="background: var(--color-green-bg); color: var(--color-green); border-color: var(--color-green);" role="status">
+      Quiz submitted successfully. Your participation has been recorded for attendance.
+    </div>
+
+    <div class="score-hero">
+      <div id="result-score" class="score-number">0 / 15</div>
+      <div id="result-percentage" class="score-percent">0%</div>
+    </div>
+
+    <div id="result-performance-message" class="performance-message"></div>
+
+    <div class="card results-summary">
+      <dl>
+        <dt>Full Name</dt><dd id="result-fullname"></dd>
+        <dt>Registration Number</dt><dd id="result-regnumber"></dd>
+        <dt>Class</dt><dd id="result-class"></dd>
+        <dt>Submission Date and Time</dt><dd id="result-submission-time"></dd>
+        <dt>Submission Method</dt><dd id="result-submission-method"></dd>
+        <dt>Attempt Number</dt><dd id="result-attempt-number"></dd>
+        <dt>Attendance Record</dt><dd id="result-attendance-record"></dd>
+      </dl>
+    </div>
+
+    <div class="btn-row">
+      <button id="btn-review-answers" type="button" class="btn btn-secondary">Review Answers</button>
+      <button id="btn-retry-quiz" type="button" class="btn btn-primary">Retry Quiz</button>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SCREEN: Review Answers                                         -->
+  <!-- ============================================================ -->
+  <section id="screen-review" class="hidden">
+    <h1 class="page-title">Review Answers</h1>
+    <div id="review-list"></div>
+    <button id="btn-back-to-results" type="button" class="btn btn-secondary">Back to Results</button>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SCREEN: Quiz Closed / Not enough time                          -->
+  <!-- ============================================================ -->
+  <section id="screen-closed" class="hidden">
+    <h1 class="page-title">Workplace Meetings: Formative Quiz</h1>
+    <div id="closed-message" class="form-error" role="alert"></div>
+  </section>
+
+</div>
+
+<script src="questions.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
