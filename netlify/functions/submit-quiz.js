@@ -27,6 +27,29 @@ const { QUIZ_QUESTIONS, QUIZ_META, CLASS_OPTIONS } = require("../../questions.js
 const MIN_MINUTES_TO_START = 5;
 const VALID_LETTERS = ["A", "B", "C", "D"];
 
+// On most Netlify deploys, getStore("attendance") works with zero config —
+// Netlify auto-injects the connection details into every function. Some
+// project setups (e.g. sites created through certain deploy agents/CI
+// paths) don't get that auto-injection, which throws
+// MissingBlobsEnvironmentError. As a fallback, if NETLIFY_SITE_ID and
+// NETLIFY_BLOBS_TOKEN are set as environment variables (Site configuration
+// > Environment variables), we connect manually with those instead.
+function getAttendanceStore() {
+  try {
+    return getStore("attendance");
+  } catch (err) {
+    if (err && err.name === "MissingBlobsEnvironmentError" &&
+        process.env.NETLIFY_SITE_ID && process.env.NETLIFY_BLOBS_TOKEN) {
+      return getStore({
+        name: "attendance",
+        siteID: process.env.NETLIFY_SITE_ID,
+        token: process.env.NETLIFY_BLOBS_TOKEN
+      });
+    }
+    throw err;
+  }
+}
+
 function jsonResponse(statusCode, payload) {
   return {
     statusCode,
@@ -179,7 +202,7 @@ exports.handler = async function handler(event) {
   const percentage = Math.round((score / QUIZ_META.totalMarks) * 100);
 
   // ---- 4. Duplicate / attempt-number detection via Netlify Blobs ----
-  const store = getStore("attendance");
+  const store = getAttendanceStore();
   const regKey = safeKeyPart(registrationNumber);
   const indexKey = `index/${regKey}`;
 
